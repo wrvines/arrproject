@@ -1,0 +1,523 @@
+# Curated ARR & Media Stack — /opt/stacks/arr-stack/compose.yml
+# Unified /DATA:/data mounts for atomic moves & hardlinks, shared `arrstack` DNS network,
+# and Surfshark WireGuard VPN via Gluetun for qBittorrent.
+
+networks:
+  arrstack:
+    external: true
+
+services:
+  # ===========================================================================
+  # VPN GATEWAY & TORRENT CLIENT
+  # ===========================================================================
+  gluetun:
+    image: qmcgaw/gluetun:latest
+    container_name: gluetun
+    restart: unless-stopped
+    networks:
+      - arrstack
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    ports:
+      - "8085:8085" # qBittorrent WebUI
+      - "6881:6881/tcp" # qBittorrent torrent traffic
+      - "6881:6881/udp"
+    volumes:
+      - /DATA/AppData/gluetun:/gluetun
+    environment:
+      - TZ=${TZ:-America/Denver}
+      - VPN_SERVICE_PROVIDER=surfshark
+      - VPN_TYPE=wireguard
+      - WIREGUARD_PRIVATE_KEY=${SURFSHARK_WIREGUARD_PRIVATE_KEY}
+      - WIREGUARD_ADDRESSES=${SURFSHARK_WIREGUARD_ADDRESSES:-10.14.0.2/16}
+      - SERVER_COUNTRIES=${SURFSHARK_SERVER_COUNTRIES:-United States}
+      - FIREWALL_OUTBOUND_SUBNETS=${LOCAL_SUBNET:-192.168.0.0/24}
+      - UPDATER_PERIOD=24h
+
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    restart: unless-stopped
+    network_mode: "service:gluetun"
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    volumes:
+      - /DATA/AppData/qbittorrent/config:/config
+      - /DATA:/data
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-America/Denver}
+      - WEBUI_PORT=8085
+
+  # ===========================================================================
+  # INDEXERS, BYPASS, USENET & DEBRID
+  # ===========================================================================
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:2.3.5
+    container_name: prowlarr
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "9696:9696"
+    volumes:
+      - /DATA/AppData/prowlarr/config:/config
+      - /DATA:/data
+      - /DATA/backup:/data/backup
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-America/Denver}
+
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    container_name: flaresolverr
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "8191:8191"
+    volumes:
+      - /DATA/AppData/flaresolverr/config:/config
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - UMASK=002
+      - TZ=${TZ:-America/Denver}
+
+  sabnzbd:
+    image: lscr.io/linuxserver/sabnzbd:latest
+    container_name: sabnzbd
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "8282:8080"
+    volumes:
+      - /DATA/AppData/sabnzbd/config:/config
+      - /DATA:/data
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-America/Denver}
+
+  rdt-client:
+    image: rogerfar/rdtclient:latest
+    container_name: rdt-client
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "6500:6500"
+    volumes:
+      - /DATA/AppData/rdt-client/db:/data/db
+      - /DATA:/data
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-America/Denver}
+
+  decypharr:
+    image: cy01/blackhole:latest
+    container_name: decypharr
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "8283:8282"
+    volumes:
+      - /DATA/AppData/decypharr/config:/app
+      - /DATA/Media:/mnt:rshared
+      - /DATA:/data
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-America/Denver}
+
+  # ===========================================================================
+  # VIDEO ARR, SUBTITLES, REQUESTS & STREAMING
+  # ===========================================================================
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "7878:7878"
+    volumes:
+      - /DATA/AppData/radarr/config:/config
+      - /DATA:/data
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-America/Denver}
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "8989:8989"
+    volumes:
+      - /DATA/AppData/sonarr/config:/config
+      - /DATA:/data
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-America/Denver}
+
+  bazarr:
+    image: lscr.io/linuxserver/bazarr:latest
+    container_name: bazarr
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "6767:6767"
+    volumes:
+      - /DATA/AppData/bazarr/config:/config
+      - /DATA:/data
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-America/Denver}
+
+  seerr:
+    image: seerr/seerr:latest
+    container_name: seerr
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "5056:5055"
+    volumes:
+      - /DATA/AppData/big-bear-seerr/config:/app/config
+    environment:
+      - TZ=${TZ:-America/Denver}
+
+  jellyfin:
+    image: lscr.io/linuxserver/jellyfin:latest
+    container_name: jellyfin
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "8097:8096"
+      - "8921:8920"
+      - "7359:7359/udp"
+      - "1901:1900/udp"
+    volumes:
+      - /DATA/AppData/jellyfin/config:/config
+      - /DATA/Media:/Media
+      - /DATA/Media/Stream:/stream
+    # Uncomment if Intel/AMD iGPU is present for hardware transcoding:
+    # devices:
+    #   - /dev/dri:/dev/dri
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-America/Denver}
+
+  # ===========================================================================
+  # MUSIC STACK (Lidarr + slusk + Navidrome + DroppedNeedle + slskd)
+  # ===========================================================================
+  lidarr:
+    image: lscr.io/linuxserver/lidarr:develop
+    container_name: lidarr
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "8686:8686"
+    volumes:
+      - /DATA/AppData/lidarr/config:/config
+      - /DATA:/data
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-America/Denver}
+
+  navidrome:
+    image: deluan/navidrome:latest
+    container_name: Navidrome
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    networks:
+      - arrstack
+    ports:
+      - "4533:4533"
+    volumes:
+      - /DATA/AppData/navidrome/data:/data
+      - /DATA/Media/Music:/music:ro
+    environment:
+      - TZ=${TZ:-America/Denver}
+
+  droppedneedle:
+    image: droppedneedle/droppedneedle:latest
+    container_name: droppedneedle
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "8688:8688"
+    volumes:
+      - /DATA/AppData/droppedneedle/config:/app/config
+      - /DATA/AppData/droppedneedle/cache:/app/cache
+      - /DATA/AppData/droppedneedle/plugins:/app/plugins
+      - /DATA:/data
+      - /DATA/Downloads/imports:/app/imports
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - UMASK=022
+      - PORT=8688
+      - TZ=${TZ:-America/Denver}
+      - SLSKD_DOWNLOADS_PATH=/data/Downloads/slskd/complete
+
+  # Note: If both slskd and slusk connect to Soulseek with the same account
+  # simultaneously, Soulseek will disconnect one session. Either use separate
+  # accounts, point slusk to slskd (backend = "slskd"), or drive DroppedNeedle via SABnzbd.
+  slskd:
+    image: slskd/slskd:0.25.1
+    container_name: slskd
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    networks:
+      - arrstack
+    ports:
+      - "5030:5030"
+      - "50300:50300"
+    volumes:
+      - /DATA/AppData/slskd/config:/app
+      - /DATA/Downloads/slskd/complete:/downloads:rw
+      - /DATA/Media/Music:/shares/music:ro
+    environment:
+      - SLSKD_DOWNLOADS_DIR=/downloads
+      - SLSKD_REMOTE_CONFIGURATION=true
+
+  slusk-postgres:
+    image: postgres:17-alpine
+    container_name: slusk-postgres
+    restart: unless-stopped
+    networks:
+      - arrstack
+    volumes:
+      - /DATA/AppData/slusk/pgdata:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_USER=slusk
+      - POSTGRES_PASSWORD=${SLUSK_DB_PASSWORD:-sluskpassword}
+      - POSTGRES_DB=slusk
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U slusk -d slusk"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  slusk:
+    image: ghcr.io/hyzr-dev/slusk:latest
+    container_name: slusk
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    networks:
+      - arrstack
+    depends_on:
+      slusk-postgres:
+        condition: service_healthy
+    ports:
+      - "9090:9090"
+      - "2234:2234"
+    volumes:
+      - /DATA/AppData/slusk/config:/config
+      - /DATA:/data
+      - /DATA/Media/Music:/shares/music:ro
+
+  # ===========================================================================
+  # BOOKS, COMICS & AUDIOBOOKS STACK
+  # ===========================================================================
+  audiobookshelf:
+    image: ghcr.io/advplyr/audiobookshelf:2.35.0
+    container_name: audiobookshelf
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "13378:80"
+    volumes:
+      - /DATA/AppData/audiobookshelf/config:/config
+      - /DATA/AppData/audiobookshelf/metadata:/metadata
+      - /DATA/Media/Audiobooks:/audiobooks
+      - /DATA/Media/Books:/books
+      - /DATA/Media/Podcasts:/podcasts
+    environment:
+      - TZ=${TZ:-America/Denver}
+
+  listenarr:
+    image: ghcr.io/listenarrs/listenarr:canary
+    container_name: listenarr
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "4545:4545"
+    volumes:
+      - /DATA/AppData/listenarr/app/config:/app/config
+      - /DATA:/data
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - UMASK=022
+      - TZ=${TZ:-America/Denver}
+
+  kavita:
+    image: jvmilazz0/kavita:0.8.8
+    container_name: kavita
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "5150:5000"
+    volumes:
+      - /DATA/AppData/kavita/config:/kavita/config
+      - /DATA/Media/Books:/books
+      - /DATA/Media/Comics:/comics
+      - /DATA/Media/Manga:/manga
+    environment:
+      - TZ=${TZ:-America/Denver}
+
+  shelfmark:
+    image: ghcr.io/calibrain/shelfmark:latest
+    container_name: shelfmark
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "8084:8084"
+    volumes:
+      - /DATA/AppData/shelfmark/config:/config
+      - /DATA:/data
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-America/Denver}
+
+  libraseer:
+    image: ghcr.io/sawdoctor/libraseer:v0.1.0-alpha.8
+    container_name: libraseer
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "8484:8484"
+    volumes:
+      - /DATA/AppData/libraseer/config:/config
+    environment:
+      - TZ=${TZ:-America/Denver}
+      - STACKARR_NAME=${LIBRASEER_NAME:-Libraseer}
+      - STACKARR_FORMATS=${LIBRASEER_FORMATS:-both}
+      - ABS_URL=${LIBRASEER_ABS_URL:-http://audiobookshelf:80}
+      - ABS_ADMIN_TOKEN=${LIBRASEER_ABS_ADMIN_TOKEN:-}
+      - KAVITA_URL=${LIBRASEER_KAVITA_URL:-http://kavita:5000}
+      - KAVITA_API_KEY=${LIBRASEER_KAVITA_API_KEY:-}
+      - SHELFMARK_EBOOK_URL=${LIBRASEER_SHELFMARK_EBOOK_URL:-http://shelfmark:8084}
+      - SHELFMARK_EBOOK_USERNAME=${LIBRASEER_SHELFMARK_USERNAME:-}
+      - SHELFMARK_EBOOK_PASSWORD=${LIBRASEER_SHELFMARK_PASSWORD:-}
+      - SHELFMARK_EBOOK_SOURCE=${LIBRASEER_SHELFMARK_EBOOK_SOURCE:-prowlarr}
+      - SHELFMARK_AUDIOBOOK_URL=${LIBRASEER_SHELFMARK_AUDIOBOOK_URL:-http://shelfmark:8084}
+      - SHELFMARK_AUDIOBOOK_USERNAME=${LIBRASEER_SHELFMARK_USERNAME:-}
+      - SHELFMARK_AUDIOBOOK_PASSWORD=${LIBRASEER_SHELFMARK_PASSWORD:-}
+      - SHELFMARK_AUDIOBOOK_SOURCE=${LIBRASEER_SHELFMARK_AUDIOBOOK_SOURCE:-audiobookbay}
+      - SHELFMARK_AUDIOBOOK_FALLBACK_SOURCE=prowlarr
+      - AUDIBLE_DOMAIN=${LIBRASEER_AUDIBLE_DOMAIN:-com}
+      - STACKARR_SUGGEST=true
+
+  athenaeum:
+    image: ghcr.io/bothari/athenaeum:latest
+    container_name: athenaeum
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "8741:8741"
+    volumes:
+      - /DATA/AppData/athenaeum/data:/data
+      - /DATA/Media:/output
+      - /DATA/Downloads:/downloads
+    environment:
+      - TZ=${TZ:-America/Denver}
+
+  # ===========================================================================
+  # ARR AUTOMATION, QUEUE HYGIENE & DASHBOARD
+  # ===========================================================================
+  recyclarr:
+    image: ghcr.io/recyclarr/recyclarr:latest
+    container_name: recyclarr
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    read_only: true
+    tmpfs:
+      - /tmp
+    networks:
+      - arrstack
+    ports:
+      - "7982:7982"
+    volumes:
+      - /DATA/AppData/recyclarr/config:/config
+    environment:
+      - TZ=${TZ:-America/Denver}
+      - RECYCLARR_API_KEY=${RECYCLARR_API_KEY}
+
+  cleanuparr:
+    image: ghcr.io/cleanuparr/cleanuparr:latest
+    container_name: cleanuparr
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "11011:11011"
+    volumes:
+      - /DATA/AppData/cleanuparr/config:/config
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - UMASK=022
+      - PORT=11011
+      - TZ=${TZ:-America/Denver}
+
+  # NewtArr is the maintained, clean fork of Huntarr v6.6.3 (upstream huntarr.io
+  # was archived after telemetry/auth-bypass controversies).
+  newtarr:
+    image: ghcr.io/elfhosted/newtarr:latest
+    container_name: newtarr
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "9705:9705"
+    volumes:
+      - /DATA/AppData/newtarr/config:/config
+    environment:
+      - TZ=${TZ:-America/Denver}
+
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest
+    container_name: homepage
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "3000:3000"
+    volumes:
+      - /DATA/AppData/homepage/config:/app/config
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-America/Denver}
+      - HOMEPAGE_ALLOWED_HOSTS=${HOMEPAGE_ALLOWED_HOSTS:-localhost:3000,192.168.0.71:3000}

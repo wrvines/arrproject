@@ -1,0 +1,40 @@
+# Copy to /DATA/AppData/slusk/config/config.toml and replace CHANGEME values.
+# Note: config.toml is strict — unknown keys will prevent slusk from starting.
+
+[lidarr]
+url = "http://lidarr:8686"
+api_key = "CHANGEME_LIDARR_API_KEY"
+
+[pipeline]
+# "soulseek" uses slusk's native client; switch to "slskd" if sharing a single
+# Soulseek account with DroppedNeedle via the slskd container.
+backend = "soulseek"
+max_candidates_per_album = 5
+transfer_deadline = "30m"
+stall_timeout = "5m"
+search_timeout = "20s"
+min_bitrate = 192
+max_inflight_per_peer = 3
+
+[pipeline.weights]
+format = 1.0
+bitrate = 0.5
+reliability = 0.8
+file_count = 1.0
+known_user = 1.0
+
+[paths]
+# Must be writable and visible to Lidarr inside /DATA:/data
+slskd_complete_dir = "/data/Downloads/slusk"
+
+[store]
+# Matches slusk-postgres service in arr-stack/compose.yml
+dsn = "postgres://slusk:CHANGE_ME_SLUSK_DB_PASSWORD@slusk-postgres:5432/slusk?sslmode=disable"
+
+[observ]
+listen_addr = "0.0.0.0:9090"
+
+[soulseek]
+username = "CHANGEME_SOULSEEK_USERNAME"
+password = "CHANGEME_SOULSEEK_PASSWORD"
+listen_addr = "0.0.0.0:2234"

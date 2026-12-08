@@ -121,20 +121,13 @@ Media is currently split across **two separate directories** on the same root fi
 
 ### Decisions Status
 - [x] **Merge `/mnt/DATA/Media` into `/DATA/Media`:** Approved. Standardize on unified `/DATA:/data` mounts for hardlinks/atomic moves.
-- [ ] **Curate keep/drop list for non-ARR & dead apps:** Pending user curation.
-- [ ] **Finalize ARR stack & additions** (e.g., `gluetun` VPN, `recyclarr`, monitoring, etc.): Pending user curation.
-- [ ] **Choose Compose directory location** (e.g., `/opt/stacks` or `/DATA/stacks`): Pending.
+- [x] **Curate keep/drop list for non-ARR & dead apps:** Keep all running infra & personal apps in [`infra-stack`](infra-stack/compose.yml) and [`apps-stack`](apps-stack/compose.yml); drop dead containers (`Lazylibrarian`, `dispatcharr`, `dispatcharr-old`, `threadfin`).
+- [x] **Finalize ARR stack & additions:** Keep all existing ARR/media/downloader apps plus `gluetun` (Surfshark WireGuard for `qbittorrent`), `recyclarr` v9, `cleanuparr`, `newtarr` (clean Huntarr v6.6.3 fork), `homepage`, `droppedneedle` (+ `slskd`), `slusk` (+ `slusk-postgres`), `libraseer`, and `athenaeum` in [`arr-stack`](arr-stack/compose.yml).
+- [x] **Choose Compose directory location:** `/opt/stacks` (`arr-stack/`, `infra-stack/`, `apps-stack/`).
 
-### Execution Phases (Once App List Is Finalized)
-1. **Backup:** Snapshot `/DATA/AppData`, `/var/lib/casaos/apps`, and active anonymous Docker volumes before making changes.
-2. **Unify Storage Paths:**
-   - Merge `/mnt/DATA/Media/{Movies,TV Shows,Music}` into `/DATA/Media/` and clean up the empty `/DATA/Media/audiobooks` folder (preserving the 83G `/DATA/Media/Audiobooks` untouched).
-   - Move `/path/to/data` into `/DATA/AppData/navidrome/data`.
-3. **Write Plain-Debian Compose Stacks:**
-   - Organize into clean Compose projects (`arr-stack`, `infra-stack`, `apps-stack`) using a shared `arrstack` network and unified `/DATA:/data` mounts.
-   - Reuse existing `/DATA/AppData/*` config directories to preserve all settings, databases, and watch/listen history.
-4. **Cut Over & Verify:**
-   - Recreate containers via `docker compose up -d`, verify web UIs, internal DNS, hardlinks, and media libraries.
-   - Remove dead/unused containers (`Lazylibrarian`, `dispatcharr*`, `threadfin`).
-5. **Decommission CasaOS:**
-   - Stop, disable, and uninstall CasaOS services once all containers are managed cleanly by plain Docker Compose (and optionally Dockhand).
+### Execution Phases
+1. **Backup:** Run [`scripts/01-preflight-backup.sh`](scripts/01-preflight-backup.sh) to snapshot `/DATA/AppData`, `/var/lib/casaos/apps`, `/path/to/data`, and anonymous Docker volumes.
+2. **Unify Storage Paths:** Run [`scripts/02-unify-storage.sh`](scripts/02-unify-storage.sh) (supports `--dry-run`) to merge `/mnt/DATA/Media/{Movies,TV Shows,Music}` into `/DATA/Media/`, remove empty lowercase `/DATA/Media/audiobooks`, and copy `/path/to/data` into `/DATA/AppData/navidrome/data`.
+3. **Prepare `/opt/stacks`:** Clone/sync this repo to `/opt/stacks`, copy each `.env.example` to `.env`, configure Surfshark WireGuard + `slusk/config.toml` + `recyclarr.yml`.
+4. **Cut Over & Verify:** Stop CasaOS-managed containers, run [`scripts/03-deploy-stacks.sh`](scripts/03-deploy-stacks.sh), update ARR root folders to `/data/Media/*` for atomic moves, and verify web UIs & VPN IP.
+5. **Decommission CasaOS:** Stop, disable, and uninstall CasaOS services once all containers are verified under plain Docker Compose (and Dockhand).
