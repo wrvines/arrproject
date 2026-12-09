@@ -1,0 +1,125 @@
+# Copy to /DATA/AppData/homepage/config/services.yaml
+
+- Media & Requests:
+    - Jellyfin:
+        icon: jellyfin.png
+        href: http://192.168.0.71:8097
+        description: Movies & TV Streaming
+    - Seerr:
+        icon: overseerr.png
+        href: http://192.168.0.71:5056
+        description: Movie & TV Requests
+    - Audiobookshelf:
+        icon: audiobookshelf.png
+        href: http://192.168.0.71:13378
+        description: Audiobooks & Podcasts
+    - Kavita:
+        icon: kavita.png
+        href: http://192.168.0.71:5150
+        description: Books, Comics & Manga
+    - Navidrome:
+        icon: navidrome.png
+        href: http://192.168.0.71:4533
+        description: Music Streaming
+    - DroppedNeedle:
+        icon: music.png
+        href: http://192.168.0.71:8688
+        description: Music Discovery & Requests
+
+- ARR Automation:
+    - Prowlarr:
+        icon: prowlarr.png
+        href: http://192.168.0.71:9696
+        description: Indexer Manager
+    - Radarr:
+        icon: radarr.png
+        href: http://192.168.0.71:7878
+        description: Movies
+    - Sonarr:
+        icon: sonarr.png
+        href: http://192.168.0.71:8989
+        description: TV Shows
+    - Lidarr:
+        icon: lidarr.png
+        href: http://192.168.0.71:8686
+        description: Music
+    - Bazarr:
+        icon: bazarr.png
+        href: http://192.168.0.71:6767
+        description: Subtitles
+    - Listenarr:
+        icon: audiobookshelf.png
+        href: http://192.168.0.71:4545
+        description: Audiobooks ARR
+    - Athenaeum:
+        icon: book.png
+        href: http://192.168.0.71:8741
+        description: Books & Hardcover Sync
+    - Libraseer:
+        icon: book-open.png
+        href: http://192.168.0.71:8484
+        description: Book & Audiobook Discovery
+    - Shelfmark:
+        icon: bookmark.png
+        href: http://192.168.0.71:8084
+        description: Book Downloader
+    - Cleanuparr:
+        icon: broom.png
+        href: http://192.168.0.71:11011
+        description: Queue Hygiene
+    - NewtArr:
+        icon: radar.png
+        href: http://192.168.0.71:9705
+        description: Missing Media & Upgrades
+
+- Downloaders:
+    - qBittorrent (VPN):
+        icon: qbittorrent.png
+        href: http://192.168.0.71:8085
+        description: Torrents via Surfshark
+    - SABnzbd:
+        icon: sabnzbd.png
+        href: http://192.168.0.71:8282
+        description: Usenet Downloader
+    - slusk:
+        icon: music.png
+        href: http://192.168.0.71:9090
+        description: Lidarr Soulseek Bridge
+    - slskd:
+        icon: soulseek.png
+        href: http://192.168.0.71:5030
+        description: Soulseek Daemon
+    - rdt-client:
+        icon: real-debrid.png
+        href: http://192.168.0.71:6500
+        description: Real-Debrid Client
+    - Decypharr:
+        icon: download.png
+        href: http://192.168.0.71:8283
+        description: Debrid Blackhole
+
+- Infrastructure & Apps:
+    - Dockhand:
+        icon: docker.png
+        href: http://192.168.0.71:3003
+        description: Container Management
+    - Nginx Proxy Manager:
+        icon: nginx-proxy-manager.png
+        href: http://192.168.0.71:81
+        description: Reverse Proxy
+    - Immich:
+        icon: immich.png
+        href: http://192.168.0.71:2283
+        description: Photos & Videos
+    - Vaultwarden:
+        icon: bitwarden.png
+        href: http://192.168.0.71:8086
+        description: Password Manager
+    - Actual Budget:
+        icon: actual-budget.png
+        href: http://192.168.0.71:5006
+        description: Budgeting
+    - Open WebUI:
+        icon: open-webui.png
+        href: http://192.168.0.71:8087
+        description: AI Chat UI

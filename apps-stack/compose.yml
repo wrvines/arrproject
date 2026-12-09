@@ -1,0 +1,150 @@
+# Personal & Home Apps Stack — /opt/stacks/apps-stack/compose.yml
+# Non-ARR services preserved from CasaOS, isolated from global API key leaks.
+
+networks:
+  arrstack:
+    external: true
+  immich:
+    driver: bridge
+
+services:
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-v2.7.2}
+    container_name: immich-server
+    restart: unless-stopped
+    networks:
+      - immich
+      - arrstack
+    ports:
+      - "2283:2283"
+    volumes:
+      - /DATA/AppData/big-bear-immich/upload:/usr/src/app/upload
+      - /DATA/AppData/big-bear-immich/data:/data
+      - /etc/localtime:/etc/localtime:ro
+    environment:
+      - TZ=${TZ:-America/Denver}
+      - DB_HOSTNAME=immich-postgres
+      - DB_USERNAME=${IMMICH_DB_USERNAME:-postgres}
+      - DB_PASSWORD=${IMMICH_DB_PASSWORD:-postgres}
+      - DB_DATABASE_NAME=${IMMICH_DB_NAME:-immich}
+      - REDIS_HOSTNAME=immich-redis
+      - IMMICH_MACHINE_LEARNING_URL=http://immich-machine-learning:3003
+    depends_on:
+      - immich-redis
+      - immich-postgres
+
+  immich-machine-learning:
+    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:-v2.7.2}
+    container_name: immich-machine-learning
+    restart: unless-stopped
+    networks:
+      - immich
+    volumes:
+      - /DATA/AppData/big-bear-immich/model-cache:/cache
+    environment:
+      - TZ=${TZ:-America/Denver}
+
+  immich-postgres:
+    image: ghcr.io/immich-app/postgres:14-vectorchord0.3.0-pgvectors0.2.0
+    container_name: immich-postgres
+    restart: unless-stopped
+    networks:
+      - immich
+    volumes:
+      - /DATA/AppData/big-bear-immich/pgdata:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_PASSWORD=${IMMICH_DB_PASSWORD:-postgres}
+      - POSTGRES_USER=${IMMICH_DB_USERNAME:-postgres}
+      - POSTGRES_DB=${IMMICH_DB_NAME:-immich}
+      - POSTGRES_INITDB_ARGS=--data-checksums
+
+  immich-redis:
+    image: redis:6.2.20-alpine
+    container_name: immich-redis
+    restart: unless-stopped
+    networks:
+      - immich
+    volumes:
+      - /DATA/AppData/big-bear-immich/redis:/data
+
+  home-assistant:
+    image: ghcr.io/home-assistant/home-assistant:2026.5.1
+    container_name: home-assistant
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - /DATA/AppData/big-bear-home-assistant/config:/config
+      - /etc/localtime:/etc/localtime:ro
+      - /run/dbus:/run/dbus:ro
+    environment:
+      - TZ=${TZ:-America/Denver}
+
+  vaultwarden:
+    image: vaultwarden/server:latest
+    container_name: vaultwarden
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "8086:80"
+    volumes:
+      - /DATA/AppData/vaultwarden/data:/data
+    environment:
+      - TZ=${TZ:-America/Denver}
+
+  actualbudget:
+    image: actualbudget/actual-server:latest
+    container_name: actualbudget
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "5006:5006"
+    volumes:
+      - /DATA/AppData/actual-data:/data
+    environment:
+      - TZ=${TZ:-America/Denver}
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:latest
+    container_name: big-bear-open-webui
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "8087:8080"
+    volumes:
+      - /DATA/AppData/big-bear-open-webui/data:/app/backend/data
+    environment:
+      - TZ=${TZ:-America/Denver}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+
+  obsidian:
+    image: lscr.io/linuxserver/obsidian:latest
+    container_name: obsidian
+    restart: unless-stopped
+    networks:
+      - arrstack
+    shm_size: "1gb"
+    ports:
+      - "15323:3000"
+      - "15324:3001"
+    volumes:
+      - /DATA/AppData/obsidian/config:/config
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-America/Denver}
+
+  dsh-harness:
+    image: ghcr.io/smanx/deepseek-harness:latest
+    container_name: dsh-harness
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "3080:3080"
+    volumes:
+      - /DATA/AppData/dsh-harness:/root/.dsh
+    environment:
+      - TZ=${TZ:-America/Denver}

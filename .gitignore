@@ -1,0 +1,18 @@
+# Environment & secrets
+.env
+*.env
+!.env.example
+!**/.env.example
+
+# Generated runtime configs with API keys / passwords
+arr-stack/slusk/config.toml
+arr-stack/recyclarr/recyclarr.yml
+arr-stack/homepage/*.yaml
+!arr-stack/homepage/*.yaml.example
+
+# Local data / volumes if tested locally
+data/
+config/
+cache/
+*.db
+*.log

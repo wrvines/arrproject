@@ -1,0 +1,63 @@
+# Infrastructure Stack — /opt/stacks/infra-stack/compose.yml
+# Core networking, reverse proxy, remote access, and Docker management.
+
+networks:
+  arrstack:
+    external: true
+
+services:
+  nginxproxymanager:
+    image: jc21/nginx-proxy-manager:latest
+    container_name: nginxproxymanager
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "80:80"
+      - "81:81"
+      - "443:443"
+    volumes:
+      - /DATA/AppData/nginxproxymanager/data:/data
+      - /DATA/AppData/nginxproxymanager/etc/letsencrypt:/etc/letsencrypt
+    environment:
+      - TZ=${TZ:-America/Denver}
+
+  cloudflared:
+    image: wisdomsky/cloudflared-web:latest
+    container_name: cloudflared
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - /DATA/AppData/casaos-cloudflared/config:/config
+      - /DATA/AppData/casaos-cloudflared/dot-cloudflared:/root/.cloudflared
+    environment:
+      - TZ=${TZ:-America/Denver}
+
+  tailscale:
+    image: tailscale/tailscale:v1.98.3
+    container_name: tailscale
+    restart: unless-stopped
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    volumes:
+      - /DATA/AppData/tailscale:/var/lib/tailscale
+    environment:
+      - TS_STATE_DIR=/var/lib/tailscale
+
+  dockhand:
+    image: fnsys/dockhand:latest
+    container_name: dockhand
+    restart: unless-stopped
+    networks:
+      - arrstack
+    ports:
+      - "3003:3000"
+    volumes:
+      - /DATA/AppData/big-bear-dockhand/data:/app/data
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - TZ=${TZ:-America/Denver}
