@@ -15,7 +15,7 @@ services:
     ports:
       - "80:80"
       - "81:81"
-      - "443:443"
+      - "192.168.0.71:443:443"
     volumes:
       - /DATA/AppData/nginxproxymanager/data:/data
       - /DATA/AppData/nginxproxymanager/etc/letsencrypt:/etc/letsencrypt
@@ -33,20 +33,7 @@ services:
     environment:
       - TZ=${TZ:-America/Denver}
 
-  tailscale:
-    image: tailscale/tailscale:v1.98.3
-    container_name: tailscale
-    restart: unless-stopped
-    network_mode: host
-    cap_add:
-      - NET_ADMIN
-      - SYS_MODULE
-    devices:
-      - /dev/net/tun:/dev/net/tun
-    volumes:
-      - /DATA/AppData/tailscale:/var/lib/tailscale
-    environment:
-      - TS_STATE_DIR=/var/lib/tailscale
+  # Tailscale runs on bare metal (systemd tailscaled.service) — do not run in Docker alongside it.
 
   dockhand:
     image: fnsys/dockhand:latest

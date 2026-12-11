@@ -456,7 +456,7 @@ services:
   # ARR AUTOMATION, QUEUE HYGIENE & DASHBOARD
   # ===========================================================================
   recyclarr:
-    image: ghcr.io/recyclarr/recyclarr:latest
+    image: ghcr.io/recyclarr/recyclarr:9
     container_name: recyclarr
     restart: unless-stopped
     user: "${PUID:-1000}:${PGID:-1000}"
@@ -492,18 +492,19 @@ services:
 
   # NewtArr is the maintained, clean fork of Huntarr v6.6.3 (upstream huntarr.io
   # was archived after telemetry/auth-bypass controversies).
-  newtarr:
-    image: ghcr.io/elfhosted/newtarr:latest
-    container_name: newtarr
-    restart: unless-stopped
-    networks:
-      - arrstack
-    ports:
-      - "9705:9705"
-    volumes:
-      - /DATA/AppData/newtarr/config:/config
-    environment:
-      - TZ=${TZ:-America/Denver}
+  # Temporarily disabled: ghcr.io/elfhosted/newtarr:latest returned registry unauthorized.
+  # newtarr:
+  #   image: ghcr.io/elfhosted/newtarr:latest
+  #   container_name: newtarr
+  #   restart: unless-stopped
+  #   networks:
+  #     - arrstack
+  #   ports:
+  #     - "9705:9705"
+  #   volumes:
+  #     - /DATA/AppData/newtarr/config:/config
+  #   environment:
+  #     - TZ=${TZ:-America/Denver}
 
   homepage:
     image: ghcr.io/gethomepage/homepage:latest
